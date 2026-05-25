@@ -2,37 +2,50 @@ import streamlit as st
 import random
 
 # Cấu hình trang web Streamlit
-st.set_page_config(page_title="Game Cờ Caro Đa Năng", layout="centered")
+st.set_page_config(page_title="Game Cờ Caro Liền Khối", layout="centered")
 st.title("❌ Cờ Caro Đa Năng & Tính Điểm 🔴")
 
-# --- PHẦN CSS ĐỂ LÀM ĐẸP BÀN CỜ GỖ VÀ ĐỔI MÀU X/O ---
+# --- CSS ĐẶC TRỊ: BIẾN CÁC Ô THÀNH MỘT BÀN CỜ LỚN LIỀN MẠCH ---
 st.markdown("""
     <style>
-    /* Làm cho các ô cờ sát lại nhau và có màu gỗ */
+    /* 1. Xóa bỏ khoảng cách giữa các hàng của Streamlit */
+    [data-testid="stVerticalBlock"] > div {
+        gap: 0px !important;
+        padding-top: 0px !important;
+        padding-bottom: 0px !important;
+    }
+    
+    /* 2. Ép các cột dính chặt vào nhau, không có khoảng cách */
     div[data-testid="column"] {
         padding: 0px !important;
         margin: 0px !important;
+        gap: 0px !important;
     }
+    
+    /* 3. Thiết kế lại ô cờ: Tạo viền mỏng đan xen tạo thành lưới liền khối */
     .stButton > button {
-        border: 1px solid #8b4513 !important; /* Viền màu nâu gỗ đậm */
-        background-color: #ffebcd !important;  /* Nền màu gỗ sáng */
+        border: 0.5px solid #a0522d !important; /* Đường kẻ lưới mảnh màu nâu */
+        background-color: #ffebcd !important;   /* Nền màu gỗ sáng liền nhau */
         width: 100% !important;
-        aspect-ratio: 1 / 1 !important;        /* Ép nút luôn thành hình vuông */
+        aspect-ratio: 1 / 1 !important;         /* Giữ ô luôn vuông */
         padding: 0px !important;
         margin: 0px !important;
-        font-size: 22px !important;             /* Cho quân cờ to rõ ràng */
-        font-weight: 900 !important;            /* Nét chữ siêu đậm */
-        border-radius: 0px !important;         /* Bỏ bo góc để các ô khít nhau */
-        transition: 0.1s;
+        font-size: 22px !important;              /* Kích cỡ chữ X/O */
+        font-weight: 900 !important;             /* Nét siêu đậm */
+        border-radius: 0px !important;          /* Tuyệt đối không bo góc */
+        box-shadow: none !important;            /* Xóa bóng đổ nút bấm */
+        transition: background-color 0.1s;
     }
-    /* Hiệu ứng đổi màu nhẹ khi di chuột vào ô trống */
+    
+    /* Hiệu ứng rê chuột trên bàn cờ gỗ mượt mà */
     .stButton > button:hover {
         background-color: #ffe4b5 !important;
     }
     
-    /* Đổi màu chữ riêng cho quân X và quân O khi hiển thị trên nút */
+    /* Đảm bảo chữ X và O căn đúng tâm ô lưới */
     .stButton > button p {
         margin: 0px !important;
+        line-height: 1 !important;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -158,13 +171,12 @@ if st.session_state.winner:
 else:
     st.write(f"👉 Lượt đi hiện tại: *{st.session_state.current_player}*")
 
-# 7. VẼ BÀN CỜ GỖ VỚI QUÂN X XANH / O ĐỎ
+# 7. VẼ BÀN CỜ KHÍT NHAU THÀNH MỘT KHỐI LỚN
 for r in range(BOARD_SIZE):
     cols = st.columns(BOARD_SIZE)
     for c in range(BOARD_SIZE):
         cell = st.session_state.board[r][c]
         
-        # Dùng Markdown tô màu trực tiếp cho chữ X (Xanh dương) và O (Đỏ rực)
         if cell == "X":
             label = ":blue[X]"
         elif cell == "O":
