@@ -3,22 +3,44 @@ import random
 
 # Cấu hình trang web Streamlit
 st.set_page_config(page_title="Game Cờ Caro Đa Năng", layout="centered")
-st.title("❌ Cờ Caro Đa Năng 🔴")
+st.title("❌ Cờ Caro Đa Năng & Tính Điểm 🔴")
 
 BOARD_SIZE = 15  # Kích thước 15x15 chuẩn
 
-# 1. KHỞI TẠO TRẠNG THÁI GAME
+# 1. KHỞI TẠO TRẠNG THÁI GAME VÀ BẢNG ĐIỂM
 if "board" not in st.session_state:
     st.session_state.board = [[None for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)]
     st.session_state.current_player = "X"  # X luôn đi trước
     st.session_state.game_over = False
     st.session_state.winner = None
+    
+# Khởi tạo điểm số nếu chưa có (Điểm sẽ không bị mất khi reset bàn cờ)
+if "score_x" not in st.session_state:
+    st.session_state.score_x = 0
+if "score_o" not in st.session_state:
+    st.session_state.score_o = 0
 
-# 2. MENU CHỌN CHẾ ĐỘ CHƠI VÀ NÚT RESET
+# 2. HIỂN THỊ BẢNG ĐIỂM (SCOREBOARD) CHUYÊN NGHIỆP
+st.write("### 📊 TỈ SỐ TRẬN ĐẤU")
+col_score_x, col_score_o, col_reset_score = st.columns([2, 2, 2])
+
+with col_score_x:
+    st.metric(label="Người chơi X ❌", value=st.session_state.score_x)
+with col_score_o:
+    st.metric(label="Người chơi O / Máy 🔴", value=st.session_state.score_o)
+with col_reset_score:
+    st.write("") # Tạo khoảng cách
+    if st.button("🗑️ Xóa hết điểm", use_container_width=True):
+        st.session_state.score_x = 0
+        st.session_state.score_o = 0
+        st.rerun()
+
+st.write("---") # Đường kẻ ngăn cách
+
+# 3. MENU CHỌN CHẾ ĐỘ CHƠI VÀ NÚT RESET BÀN CỜ
 col_menu, col_reset = st.columns([2, 1])
 
 with col_menu:
-    # Cho phép chọn chế độ chơi ngay trên Web
     game_mode = st.selectbox(
         "Chọn chế độ chơi:", 
         ["Chơi với Máy (AI)", "2 Người chơi (PvP)"],
@@ -26,15 +48,15 @@ with col_menu:
     )
 
 with col_reset:
-    st.write("") # Tạo khoảng cách cho thẳng hàng với selectbox
-    if st.button("🔄 Chơi lại / Đổi chế độ", use_container_width=True):
+    st.write("") 
+    if st.button("🔄 Ván mới (Giữ điểm)", use_container_width=True):
         st.session_state.board = [[None for _ in range(BOARD_SIZE)] for _ in range(BOARD_SIZE)]
         st.session_state.current_player = "X"
         st.session_state.game_over = False
         st.session_state.winner = None
         st.rerun()
 
-# 3. THUẬT TOÁN KIỂM TRA THẮNG THUA
+# 4. THUẬT TOÁN KIỂM TRA THẮNG THUA
 def check_win(row, col, player):
     board = st.session_state.board
     directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
@@ -54,7 +76,7 @@ def check_win(row, col, player):
             return True
     return False
 
-# 4. THUẬT TOÁN AI CHO MÁY
+# 5. THUẬT TOÁN AI CHO MÁY
 def evaluate_cell(row, col, player):
     board = st.session_state.board
     directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
@@ -99,13 +121,13 @@ def ai_move():
         return random.choice(best_moves)
     return None
 
-# 5. HIỂN THỊ THÔNG BÁO TRẠNG THÁI
+# 6. HIỂN THỊ THÔNG BÁO TRẠNG THÁI
 if st.session_state.winner:
     st.success(f"🎉 Trận đấu kết thúc! Người chiến thắng: {st.session_state.winner}")
 else:
     st.write(f"👉 Lượt đi hiện tại: *{st.session_state.current_player}*")
 
-# 6. VẼ BÀN CỜ VÀ XỬ LÝ CLICK
+# 7. V VẼ BÀN CỜ VÀ XỬ LÝ CLICK
 for r in range(BOARD_SIZE):
     cols = st.columns(BOARD_SIZE)
     for c in range(BOARD_SIZE):
@@ -113,17 +135,21 @@ for r in range(BOARD_SIZE):
         label = "❌" if cell == "X" else ("🔴" if cell == "O" else " ")
         
         if cols[c].button(label, key=f"cell_{r}_{c}", disabled=st.session_state.game_over or cell is not None):
-            # Người chơi hiện tại đánh (Có thể là X hoặc O tùy chế độ)
             active_player = st.session_state.current_player
             st.session_state.board[r][c] = active_player
             
+            # Kiểm tra nếu người chơi hiện tại thắng
             if check_win(r, c, active_player):
                 st.session_state.winner = f"Người chơi {active_player}"
                 st.session_state.game_over = True
+                # Cộng điểm tương ứng
+                if active_player == "X":
+                    st.session_state.score_x += 1
+                else:
+                    st.session_state.score_o += 1
             else:
-                # XỬ LÝ ĐỔI LƯỢT CHƠI
+                # XỬ LÝ ĐỔI LƯỢT CHƠI & LƯỢT MÁY
                 if game_mode == "Chơi với Máy (AI)":
-                    # Chế độ đấu với máy: Người đi xong thì máy đi luôn
                     st.session_state.current_player = "Máy (O)"
                     ai_res = ai_move()
                     if ai_res:
@@ -132,9 +158,9 @@ for r in range(BOARD_SIZE):
                         if check_win(ai_r, ai_c, "O"):
                             st.session_state.winner = "Máy (O)"
                             st.session_state.game_over = True
-                    st.session_state.current_player = "X" # Trả lại lượt cho người
+                            st.session_state.score_o += 1  # Cộng điểm cho Máy
+                    st.session_state.current_player = "X"
                 else:
-                    # Chế độ 2 người chơi (PvP): Đổi luân phiên X -> O -> X
                     st.session_state.current_player = "O" if active_player == "X" else "X"
             
             st.rerun()
